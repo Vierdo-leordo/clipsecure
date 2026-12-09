@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickFix report — ClipSecure</title>
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="../assets/logo.svg" alt="" class="brand-logo" width="28" height="28">
+        <div>
+          <span class="brand-name">ClickFix report</span>
+          <span class="brand-sub">ClipSecure Incident Record</span>
+        </div>
+      </div>
+
+      <div id="report-actions" class="toolbar no-print is-hidden">
+        <button type="button" id="btn-download-json" class="btn btn-secondary">Download report</button>
+        <button type="button" id="btn-print" class="btn btn-primary">Print</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Loading State -->
+    <section id="state-loading" class="state-card" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="state-title">Loading report...</p>
+      <p class="state-copy">Retrieving stored incident details from ClipSecure.</p>
+    </section>
+
+    <!-- Error / Missing State -->
+    <section id="state-error" class="state-card state-card--error is-hidden" role="alert">
+      <h1 class="state-title">Report unavailable</h1>
+      <p id="error-detail" class="state-copy">The requested event could not be loaded.</p>
+      <button type="button" id="btn-reload" class="btn btn-secondary no-print">Retry</button>
+    </section>
+
+    <!-- Loaded Single-Column Report -->
+    <article id="report-content" class="report-layout is-hidden">
+      <!-- Top Card: Verdict, Risk Score / 100, Time -->
+      <section class="summary-banner" id="summary-banner" aria-labelledby="report-headline">
+        <div class="summary-header">
+          <div class="summary-badges">
+            <span id="verdict-badge" class="verdict-badge">Suspicious</span>
+            <span id="offline-badge" class="offline-badge is-hidden">Checked offline</span>
+          </div>
+          <div class="score-block">
+            <span class="score-label">Risk score</span>
+            <span id="risk-score" class="score-value">--</span>
+          </div>
+        </div>
+
+        <h1 id="report-headline" class="report-headline">ClickFix report</h1>
+        <p id="report-time" class="report-time"></p>
+        <p id="report-explanation" class="report-explanation"></p>
+      </section>
+
+      <!-- Page & Capture Details -->
+      <section class="card" aria-labelledby="section-details">
+        <h2 id="section-details" class="card-title">Details</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Page URL</dt>
+            <dd id="val-url" class="mono break-all"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Domain</dt>
+            <dd id="val-domain" class="mono"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Page title</dt>
+            <dd id="val-title"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Extension version</dt>
+            <dd id="val-ext-version" class="mono"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>User agent</dt>
+            <dd id="val-user-agent" class="mono break-all"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Matched Rules with plain meaning each -->
+      <section class="card" aria-labelledby="section-rules">
+        <div class="card-title-row">
+          <h2 id="section-rules" class="card-title">Matched rules</h2>
+          <span id="rules-count" class="count-pill"></span>
+        </div>
+        <ul id="rules-list" class="rules-list"></ul>
+      </section>
+
+      <!-- Copied Command in Collapsed Block -->
+      <section class="card" aria-labelledby="section-copied">
+        <h2 id="section-copied" class="card-title">Copied command</h2>
+        <details id="copied-details" class="copied-details">
+          <summary class="copied-summary no-print">
+            <span>Show copied command</span>
+            <span id="copied-meta" class="copied-meta"></span>
+          </summary>
+          <div class="copied-print-label print-only">Copied command:</div>
+          <pre id="val-copied-text" class="code-specimen"></pre>
+          <p id="truncated-note" class="footnote is-hidden">
+            Note: Clipboard content exceeded the maximum capture length and was truncated before storage.
+          </p>
+        </details>
+      </section>
+
+      <!-- Basic Report Notice (score < 60) -->
+      <section id="basic-notice-card" class="card notice-card is-hidden" aria-labelledby="section-basic-note">
+        <h2 id="section-basic-note" class="card-title">Technical details</h2>
+        <p id="basic-notice-text" class="notice-text">
+          Technical details such as the IP address are shown only when the risk score is 60 or above.
+        </p>
+      </section>
+
+      <!-- Attacker Details (score >= 60) -->
+      <section id="attacker-details-card" class="card is-hidden" aria-labelledby="section-attacker">
+        <h2 id="section-attacker" class="card-title">Attacker details</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>IP address</dt>
+            <dd>
+              <span id="val-ips" class="mono"></span>
+              <p class="ip-note">
+                This is the server the page was loaded from. Your internet provider or the portal can use it to trace the site.
+              </p>
+            </dd>
+          </div>
+          <div class="kv-row">
+            <dt>Reverse DNS</dt>
+            <dd id="val-rdns" class="mono"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Domain registration date</dt>
+            <dd id="val-reg-created"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Registrar</dt>
+            <dd id="val-reg-registrar"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Capture method</dt>
+            <dd id="val-write-method" class="mono"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Event ID</dt>
+            <dd id="val-event-id" class="mono"></dd>
+          </div>
+        </dl>
+        <p id="tech-missing-explanation" class="footnote is-hidden"></p>
+      </section>
+
+      <!-- What to do now -->
+      <section class="card help-card" aria-labelledby="section-help">
+        <h2 id="section-help" class="card-title">What to do now</h2>
+        <ol class="help-steps">
+          <li>Do not run the command.</li>
+          <li>Click Delete if you have not already done so.</li>
+          <li>Close the suspicious tab.</li>
+          <li>Scan your device.</li>
+          <li>Change your passwords if you ran the command.</li>
+          <li>
+            Report the page.
+            <span class="portal-inline">
+              File a complaint at
+              <a id="portal-link" class="portal-link" href="#" target="_blank" rel="noopener noreferrer">
+                https://cybercrime.gov.in/
+              </a>
+            </span>
+          </li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="report.js"></script>
+</body>
+</html>
