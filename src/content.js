@@ -8,6 +8,8 @@
 
   const MAX_TEXT_CHARS = 8000;
   const HANDSHAKE_TYPE = "CLIPSECURE_HANDSHAKE";
+  const HANDSHAKE_REQUEST_TYPE = "CLIPSECURE_HANDSHAKE_REQUEST";
+  const HANDSHAKE_ACK_TYPE = "CLIPSECURE_HANDSHAKE_ACK";
   const MESSAGE_TYPE = "CLIPBOARD_WRITE";
 
   let bridgePort = null;
@@ -81,11 +83,26 @@
       forwardToBackground(portEvent.data);
     };
     bridgePort.start();
+    try {
+      bridgePort.postMessage({ type: HANDSHAKE_ACK_TYPE });
+    } catch (_) {
+      // Ignore ack failure if port closed.
+    }
 
     window.removeEventListener("message", onWindowMessage, true);
   }
 
   window.addEventListener("message", onWindowMessage, true);
+  setTimeout(function () {
+    if (bridgePort) {
+      return;
+    }
+    try {
+      window.postMessage({ source: "clipsecure-content", type: HANDSHAKE_REQUEST_TYPE }, "*");
+    } catch (_) {
+      // Ignore handshake request errors.
+    }
+  }, 50);
 
   // Second detection path (FR-05, FR-06): sample clipboard only on an explicit
   // user paste gesture (Ctrl+V / Cmd+V), never from the background.

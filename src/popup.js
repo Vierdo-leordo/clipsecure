@@ -367,6 +367,33 @@
     }
   }
 
+  async function clearClipboardFromPopup() {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText("");
+        return true;
+      }
+    } catch (_) {
+      // Fall back to copy event clearing below.
+    }
+
+    try {
+      let copiedEmpty = false;
+      const onCopy = (e) => {
+        e.preventDefault();
+        if (e.clipboardData) {
+          e.clipboardData.setData("text/plain", "");
+          copiedEmpty = true;
+        }
+      };
+      document.addEventListener("copy", onCopy, { once: true });
+      const ok = document.execCommand("copy");
+      return Boolean(ok || copiedEmpty);
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function handleDeleteCommand() {
     if (isBusy || !activeWarningEvent) {
       return;
@@ -376,9 +403,11 @@
 
     try {
       const targetEvent = activeWarningEvent;
+      const clearedLocally = await clearClipboardFromPopup();
       const res = await sendMessage({
         type: "DELETE_COMMAND",
-        event_id: targetEvent.event_id
+        event_id: targetEvent.event_id,
+        clipboard_cleared: clearedLocally
       });
       if (!res || !res.ok || !res.cleared) {
         throw new Error((res && res.error) || "Could not clear the clipboard.");
@@ -456,7 +485,7 @@
 
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === "local" && changes.pending_warning && !isBusy) {
+      if (areaName === "local" && (changes.pending_warning || changes.events || changes.blocked_count) && !isBusy) {
         refreshState();
       }
     });

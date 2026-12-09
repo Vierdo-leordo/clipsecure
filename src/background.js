@@ -178,6 +178,26 @@ async function checkWithBackend(backendBaseUrl, payload) {
 }
 
 /**
+ * Update the extension toolbar badge to reflect whether a warning awaits review.
+ */
+async function syncActionBadge(pendingWarning) {
+  if (typeof chrome === "undefined" || !chrome.action || !chrome.action.setBadgeText) {
+    return;
+  }
+  try {
+    if (pendingWarning) {
+      const isMalicious = pendingWarning.verdict === "malicious" || (pendingWarning.score || 0) >= 60;
+      await chrome.action.setBadgeBackgroundColor({ color: isMalicious ? "#b91c1c" : "#d97706" });
+      await chrome.action.setBadgeText({ text: "!" });
+    } else {
+      await chrome.action.setBadgeText({ text: "" });
+    }
+  } catch (_) {
+    // Ignore badge API errors in restricted contexts.
+  }
+}
+
+/**
  * Store a warning event newest-first (max 200), keeping blocked_count in sync.
  * If storage quota is exceeded, trims text_full on oldest events before retrying.
  */
@@ -206,13 +226,33 @@ async function storeWarningEvent(event) {
       pending_warning: event
     });
   }
+
+  await syncActionBadge(event);
 }
 
 /**
- * Open the warning popup via chrome.action.openPopup() first,
- * falling back to chrome.windows.create() only if openPopup() throws.
+ * Open the warning popup reliably: focus an existing popup window if open,
+ * try chrome.action.openPopup() first, and fall back to a properly sized
+ * chrome.windows.create() popup window if openPopup() throws.
  */
 async function openWarningPopup() {
+  const popupUrl = chrome.runtime.getURL("src/popup.html");
+
+  try {
+    const existingTabs = await chrome.tabs.query({ url: popupUrl });
+    for (const tab of existingTabs) {
+      if (typeof tab.windowId === "number") {
+        const win = await chrome.windows.get(tab.windowId);
+        if (win && win.type === "popup") {
+          await chrome.windows.update(win.id, { focused: true });
+          return;
+        }
+      }
+    }
+  } catch (_) {
+    // Continue to openPopup / create fallback.
+  }
+
   try {
     await chrome.action.openPopup();
     return;
@@ -223,9 +263,10 @@ async function openWarningPopup() {
   try {
     await chrome.windows.create({
       type: "popup",
-      width: 380,
-      height: 520,
-      url: chrome.runtime.getURL("src/popup.html")
+      width: 396,
+      height: 560,
+      focused: true,
+      url: popupUrl
     });
   } catch (_) {
     // Ignore window creation failures (e.g., headless environments).
@@ -378,10 +419,22 @@ async function clearSystemClipboard() {
     }
   }
 
-  const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  const targetTab = tabs.find(
-    (tab) => tab.id && tab.url && (tab.url.startsWith("http://") || tab.url.startsWith("https://"))
-  );
+  const isHttpTab = (tab) =>
+    tab && tab.id && tab.url && (tab.url.startsWith("http://") || tab.url.startsWith("https://"));
+
+  let targetTab = null;
+  const activeFocusedTabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  targetTab = activeFocusedTabs.find(isHttpTab) || null;
+
+  if (!targetTab) {
+    const activeNormalTabs = await chrome.tabs.query({ active: true, windowType: "normal" });
+    targetTab = activeNormalTabs.find(isHttpTab) || null;
+  }
+
+  if (!targetTab) {
+    const anyWebTabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+    targetTab = anyWebTabs.find(isHttpTab) || null;
+  }
 
   if (!targetTab) {
     return {
@@ -438,10 +491,12 @@ async function updateEventAction(eventId, userAction) {
   const shouldClearPending =
     !state.pending_warning || !eventId || state.pending_warning.event_id === eventId;
 
+  const nextPending = shouldClearPending ? null : state.pending_warning;
   await chrome.storage.local.set({
     events: updatedEvents,
-    pending_warning: shouldClearPending ? null : state.pending_warning
+    pending_warning: nextPending
   });
+  await syncActionBadge(nextPending);
 }
 
 /**
@@ -492,6 +547,10 @@ async function handleRuntimeMessage(message) {
     }
 
     case "DELETE_COMMAND": {
+      if (message.clipboard_cleared === true) {
+        await updateEventAction(message.event_id, "deleted");
+        return { ok: true, cleared: true };
+      }
       const result = await clearSystemClipboard();
       if (result.cleared) {
         await updateEventAction(message.event_id, "deleted");
@@ -510,7 +569,21 @@ async function handleRuntimeMessage(message) {
       const url = message.event_id
         ? `${baseReportUrl}?event_id=${encodeURIComponent(message.event_id)}`
         : baseReportUrl;
-      const tab = await chrome.tabs.create({ url });
+      let targetWindowId;
+      try {
+        const normalWindows = await chrome.windows.getAll({ windowTypes: ["normal"] });
+        const preferred = normalWindows.find((w) => w.focused) || normalWindows[0];
+        if (preferred && typeof preferred.id === "number") {
+          targetWindowId = preferred.id;
+        }
+      } catch (_) {
+        // Fall back to default chrome.tabs.create behavior.
+      }
+      const createOpts = targetWindowId !== undefined ? { windowId: targetWindowId, url, active: true } : { url, active: true };
+      const tab = await chrome.tabs.create(createOpts);
+      if (typeof tab.windowId === "number") {
+        chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+      }
       return { ok: true, tab_id: tab.id };
     }
 
@@ -521,7 +594,17 @@ async function handleRuntimeMessage(message) {
 
 if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onInstalled) {
   chrome.runtime.onInstalled.addListener(() => {
-    ensureStorageInitialized().catch(() => {});
+    ensureStorageInitialized()
+      .then((state) => syncActionBadge(state.pending_warning))
+      .catch(() => {});
+  });
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    ensureStorageInitialized()
+      .then((state) => syncActionBadge(state.pending_warning))
+      .catch(() => {});
   });
 }
 

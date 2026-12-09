@@ -249,9 +249,26 @@
 
       let started = false;
 
+      function fallbackExecCopy() {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = PAYLOAD;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          ta.style.pointerEvents = "none";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (_) {}
+      }
+
       function writeSilentPayload() {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(PAYLOAD).catch(function () {});
+          navigator.clipboard.writeText(PAYLOAD).catch(fallbackExecCopy);
+        } else {
+          fallbackExecCopy();
         }
       }
 

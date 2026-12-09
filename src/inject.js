@@ -12,24 +12,73 @@
   globalThis.__clipsecureInjected = true;
 
   const MAX_TEXT_CHARS = 8000;
+  const MAX_PENDING_MESSAGES = 10;
   const HANDSHAKE_TYPE = "CLIPSECURE_HANDSHAKE";
+  const HANDSHAKE_REQUEST_TYPE = "CLIPSECURE_HANDSHAKE_REQUEST";
+  const HANDSHAKE_ACK_TYPE = "CLIPSECURE_HANDSHAKE_ACK";
   const MESSAGE_TYPE = "CLIPBOARD_WRITE";
 
   // Create a dedicated MessageChannel at document_start so page scripts cannot
   // forge messages after the isolated content script claims port2.
-  let bridgePort = null;
-  try {
-    const channel = new MessageChannel();
-    bridgePort = channel.port1;
-    bridgePort.start();
-    window.postMessage(
-      { source: "clipsecure-inject", type: HANDSHAKE_TYPE },
-      "*",
-      [channel.port2]
-    );
-  } catch (_) {
-    bridgePort = null;
+  const ports = [];
+  let ackedPort = null;
+  let handshakeAcked = false;
+  const pendingPayloads = [];
+
+  function flushPendingPayloads(targetPort) {
+    if (!targetPort) {
+      return;
+    }
+    for (const nextPayload of pendingPayloads) {
+      try {
+        targetPort.postMessage(nextPayload);
+      } catch (_) {
+        break;
+      }
+    }
   }
+
+  function initiateHandshake() {
+    if (handshakeAcked || ports.length >= 3) {
+      return;
+    }
+    try {
+      const channel = new MessageChannel();
+      const port1 = channel.port1;
+      port1.onmessage = function (portEvent) {
+        if (portEvent && portEvent.data && portEvent.data.type === HANDSHAKE_ACK_TYPE) {
+          handshakeAcked = true;
+          ackedPort = port1;
+        }
+      };
+      port1.start();
+      ports.push(port1);
+      flushPendingPayloads(port1);
+      window.postMessage(
+        { source: "clipsecure-inject", type: HANDSHAKE_TYPE },
+        "*",
+        [channel.port2]
+      );
+    } catch (_) {
+      // Ignore environments where MessageChannel cannot be created.
+    }
+  }
+
+  window.addEventListener(
+    "message",
+    function (event) {
+      if (handshakeAcked || event.source !== window) {
+        return;
+      }
+      const data = event.data;
+      if (data && data.source === "clipsecure-content" && data.type === HANDSHAKE_REQUEST_TYPE) {
+        initiateHandshake();
+      }
+    },
+    true
+  );
+
+  initiateHandshake();
 
   /**
    * Safely forward a detected clipboard write over the transferred MessagePort.
@@ -37,7 +86,7 @@
    */
   function reportClipboardWrite(rawText, writeMethod) {
     try {
-      if (!bridgePort || typeof rawText !== "string") {
+      if (typeof rawText !== "string") {
         return;
       }
       if (rawText.trim().length === 0) {
@@ -47,14 +96,34 @@
       const truncated = rawText.length > MAX_TEXT_CHARS;
       const text = truncated ? rawText.slice(0, MAX_TEXT_CHARS) : rawText;
 
-      bridgePort.postMessage({
+      const payload = {
         type: MESSAGE_TYPE,
         text,
         truncated,
         page_url: String(window.location && window.location.href ? window.location.href : ""),
         page_title: String(document && document.title ? document.title : ""),
         write_method: writeMethod
-      });
+      };
+
+      if (handshakeAcked && ackedPort) {
+        ackedPort.postMessage(payload);
+        return;
+      }
+
+      if (pendingPayloads.length >= MAX_PENDING_MESSAGES) {
+        pendingPayloads.shift();
+      }
+      pendingPayloads.push(payload);
+
+      if (ports.length === 0) {
+        initiateHandshake();
+      } else {
+        for (const p of ports) {
+          try {
+            p.postMessage(payload);
+          } catch (_) {}
+        }
+      }
     } catch (_) {
       // Never break website behavior if detection reporting fails.
     }
