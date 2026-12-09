@@ -12,7 +12,7 @@
   --accent-hover: #0e3a4a;
   --danger-bg: #fdf2f2;
   --danger-ink: #9f1239;
-  --danger-border: #e5a5ad;
+  --danger-border: #dc2626;
   --warn-bg: #fef8eb;
   --warn-ink: #92400e;
   --warn-border: #d97706;
@@ -54,7 +54,7 @@ body {
 }
 
 .topbar-inner {
-  max-width: 980px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 14px 20px;
   display: flex;
@@ -101,7 +101,7 @@ body {
 .btn {
   appearance: none;
   border-radius: 4px;
-  padding: 8px 13px;
+  padding: 8px 14px;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -138,13 +138,13 @@ a:focus-visible {
 }
 
 .container {
-  max-width: 980px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 24px 20px 56px;
 }
 
 .state-card {
-  max-width: 560px;
+  max-width: 520px;
   margin: 40px auto;
   padding: 28px 24px;
   background-color: var(--surface);
@@ -190,14 +190,17 @@ a:focus-visible {
   color: var(--ink-secondary);
 }
 
+/* Single-column layout */
 .report-layout {
   display: grid;
-  gap: 18px;
+  grid-template-columns: 1fr;
+  gap: 16px;
 }
 
 .summary-banner {
   background-color: var(--surface);
   border: 1px solid var(--border);
+  border-top-width: 3px;
   border-radius: 6px;
   padding: 20px 22px;
 }
@@ -227,7 +230,6 @@ a:focus-visible {
 }
 
 .verdict-badge,
-.detail-badge,
 .offline-badge {
   display: inline-flex;
   align-items: center;
@@ -249,12 +251,6 @@ a:focus-visible {
   background-color: var(--warn-bg);
   color: var(--warn-ink);
   border: 1px solid var(--warn-border);
-}
-
-.detail-badge {
-  background-color: var(--surface-subtle);
-  color: var(--ink-secondary);
-  border: 1px solid var(--border);
 }
 
 .offline-badge {
@@ -285,29 +281,21 @@ a:focus-visible {
 }
 
 .report-headline {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-size: 22px;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
+.report-time {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
 .report-explanation {
   margin: 0;
   color: var(--ink-secondary);
-  max-width: 74ch;
-}
-
-.report-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  align-items: start;
-}
-
-@media (max-width: 780px) {
-  .report-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .card {
@@ -317,16 +305,12 @@ a:focus-visible {
   padding: 18px 20px;
 }
 
-.card-wide {
-  grid-column: 1 / -1;
-}
-
 .card-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .card-title {
@@ -351,36 +335,15 @@ a:focus-visible {
   padding: 2px 8px;
 }
 
-.section-intro {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-
 .kv-list {
   margin: 0;
   display: grid;
-  gap: 11px;
-}
-
-.kv-list--two-col {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-}
-
-@media (max-width: 640px) {
-  .kv-list--two-col {
-    grid-template-columns: 1fr;
-  }
+  gap: 12px;
 }
 
 .kv-row {
   display: grid;
   gap: 2px;
-}
-
-.kv-row--full {
-  grid-column: 1 / -1;
 }
 
 .kv-row dt {
@@ -395,6 +358,13 @@ a:focus-visible {
   margin: 0;
   color: var(--ink);
   font-size: 13.5px;
+}
+
+.ip-note {
+  margin: 4px 0 0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
 }
 
 .mono {
@@ -445,7 +415,7 @@ a:focus-visible {
 
 .rule-reason {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-secondary);
 }
 
@@ -517,7 +487,7 @@ a:focus-visible {
 
 .portal-inline {
   display: inline-block;
-  margin-left: 6px;
+  margin-left: 4px;
   color: var(--ink-secondary);
   font-size: 13px;
 }
@@ -533,7 +503,6 @@ a:focus-visible {
   color: var(--accent-hover);
 }
 
-/* Print Stylesheet */
 @media print {
   @page {
     margin: 14mm;
@@ -567,11 +536,6 @@ a:focus-visible {
     padding-right: 0;
   }
 
-  .report-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
   .card,
   .summary-banner,
   .rule-item,
@@ -594,11 +558,5 @@ a:focus-visible {
 
   .portal-link {
     color: #000000;
-  }
-
-  .portal-link::after {
-    content: " (" attr(href) ")";
-    font-size: 9.5pt;
-    word-break: break-all;
   }
 }

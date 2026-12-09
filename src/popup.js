@@ -8,7 +8,6 @@
   const MAX_PREVIEW_CHARS = 200;
   const MAX_HISTORY_ITEMS = 10;
 
-  // Fallback mapping of rule IDs to human-readable names from src/rules.json.
   const FALLBACK_RULE_NAMES = {
     "R-01": "Encoded or hidden PowerShell",
     "R-02": "Abused Windows tools",
@@ -35,16 +34,14 @@
     warningBadge: document.getElementById("warning-badge"),
     warningScore: document.getElementById("warning-score"),
     warningTitle: document.getElementById("warning-title"),
-    warningExplanation: document.getElementById("warning-explanation"),
-    warningDomain: document.getElementById("warning-domain"),
+    warningReason: document.getElementById("warning-reason"),
     warningRules: document.getElementById("warning-rules"),
     warningPreview: document.getElementById("warning-preview"),
     btnDelete: document.getElementById("btn-delete"),
     btnIgnore: document.getElementById("btn-ignore"),
     linkReport: document.getElementById("link-report"),
     deletedDomain: document.getElementById("deleted-domain"),
-    btnDeletedDone: document.getElementById("btn-deleted-done"),
-    linkDeletedReport: document.getElementById("link-deleted-report"),
+    btnClosePopup: document.getElementById("btn-close-popup"),
     blockedCount: document.getElementById("blocked-count"),
     historyEmpty: document.getElementById("history-empty"),
     historyList: document.getElementById("history-list")
@@ -52,7 +49,6 @@
 
   let ruleNameMap = { ...FALLBACK_RULE_NAMES };
   let activeWarningEvent = null;
-  let lastDeletedEvent = null;
   let currentView = "loading";
   let isBusy = false;
 
@@ -114,11 +110,7 @@
   }
 
   function setOfflineState(isOffline) {
-    if (isOffline) {
-      els.offlineBanner.classList.remove("is-hidden");
-    } else {
-      els.offlineBanner.classList.add("is-hidden");
-    }
+    els.offlineBanner.classList.toggle("is-hidden", !isOffline);
   }
 
   function switchView(viewName) {
@@ -140,7 +132,7 @@
         return event.page_url;
       }
     }
-    return "Unknown website";
+    return "this website";
   }
 
   function getPreviewText(event) {
@@ -181,54 +173,49 @@
     els.btnDelete.disabled = busy;
     els.btnIgnore.disabled = busy;
     els.btnDelete.textContent = busy && activeLabel === "delete" ? "Deleting..." : "Delete Command";
-    els.btnIgnore.textContent = busy && activeLabel === "ignore" ? "Dismissing..." : "Ignore";
+    els.btnIgnore.textContent = busy && activeLabel === "ignore" ? "Ignoring..." : "Ignore";
   }
 
   function renderWarning(event, stateOffline) {
     activeWarningEvent = event;
-    const isMalicious = event.verdict === "malicious";
-    const verdictLabel = isMalicious ? "Malicious" : "Suspicious";
+    const cfg = globalThis.CLIPSECURE_CONFIG || {};
+    const fullMin = typeof cfg.DETAIL_FULL_MIN_SCORE === "number" ? cfg.DETAIL_FULL_MIN_SCORE : 60;
+    const isMalicious =
+      event.verdict === "malicious" || (typeof event.score === "number" && event.score >= fullMin);
     const tone = isMalicious ? "malicious" : "suspicious";
 
-    setHeaderPill(verdictLabel, tone);
+    setHeaderPill(isMalicious ? "Malicious" : "Suspicious", tone);
     setOfflineState(Boolean(event.checked_offline || stateOffline));
 
     els.warningCard.className = `warning-card warning-card--${tone}`;
-    els.warningBadge.textContent = verdictLabel;
+    els.warningBadge.textContent = isMalicious ? "Malicious" : "Suspicious";
     els.warningBadge.className = `verdict-badge verdict-badge--${tone}`;
 
     const scoreNum = typeof event.score === "number" ? event.score : null;
-    els.warningScore.textContent = scoreNum !== null ? `Risk ${scoreNum}/100` : "";
+    els.warningScore.textContent = scoreNum !== null ? `${scoreNum}/100` : "";
 
     els.warningTitle.textContent = isMalicious
-      ? "Dangerous command written to clipboard"
-      : "Suspicious command written to clipboard";
+      ? "Immediate Action Required"
+      : "This page copied a command";
 
-    els.warningExplanation.textContent =
+    const domain = getDisplayDomain(event);
+    const plainReason =
       (typeof event.reason === "string" && event.reason.trim()) ||
-      (typeof event.explanation === "string" && event.explanation.trim()) ||
-      "This clipboard text resembles a command that could harm your device if pasted and executed.";
-
-    els.warningDomain.textContent = getDisplayDomain(event);
+      "This clipboard text matches a suspicious command pattern.";
+    els.warningReason.textContent = `Reason: ${plainReason} (from ${domain})`;
 
     els.warningRules.innerHTML = "";
     const matched = Array.isArray(event.matched_rules) ? event.matched_rules : [];
-    const seenNames = new Set();
-    if (matched.length === 0) {
-      const li = document.createElement("li");
-      li.textContent = "Heuristic command pattern match";
-      els.warningRules.appendChild(li);
-    } else {
-      for (const rule of matched) {
-        const name = getHumanRuleName(rule);
-        if (seenNames.has(name)) {
-          continue;
-        }
-        seenNames.add(name);
-        const li = document.createElement("li");
-        li.textContent = name;
-        els.warningRules.appendChild(li);
+    const seen = new Set();
+    for (const rule of matched) {
+      const name = getHumanRuleName(rule);
+      if (seen.has(name)) {
+        continue;
       }
+      seen.add(name);
+      const li = document.createElement("li");
+      li.textContent = name;
+      els.warningRules.appendChild(li);
     }
 
     els.warningPreview.textContent = getPreviewText(event);
@@ -258,7 +245,7 @@
 
   function formatUserAction(action) {
     if (action === "deleted") {
-      return "Clipboard cleared";
+      return "Deleted";
     }
     if (action === "ignored") {
       return "Ignored";
@@ -270,7 +257,7 @@
     activeWarningEvent = null;
     const isOffline = Boolean(state && state.checked_offline);
     setOfflineState(isOffline);
-    setHeaderPill(isOffline ? "Offline" : "Protected", isOffline ? "offline" : "safe");
+    setHeaderPill(isOffline ? "Offline" : "Active", isOffline ? "offline" : "neutral");
 
     const blockedCount =
       state && typeof state.blocked_count === "number"
@@ -341,12 +328,19 @@
   }
 
   function renderDeleted(event) {
-    lastDeletedEvent = event;
     activeWarningEvent = null;
-    setHeaderPill("Cleared", "safe");
+    setHeaderPill("Cleared", "neutral");
     setOfflineState(Boolean(event && event.checked_offline));
     els.deletedDomain.textContent = getDisplayDomain(event);
     switchView("deleted");
+  }
+
+  function closePopupWindow() {
+    try {
+      window.close();
+    } catch (_) {
+      // Ignore if window.close is blocked in non-popup contexts.
+    }
   }
 
   async function refreshState() {
@@ -411,6 +405,7 @@
       if (!res || !res.ok) {
         throw new Error((res && res.error) || "Failed to dismiss warning.");
       }
+      closePopupWindow();
       await refreshState();
     } catch (err) {
       setActionButtonsBusy(false);
@@ -445,12 +440,9 @@
     }
   });
 
-  els.btnDeletedDone.addEventListener("click", refreshState);
-  els.linkDeletedReport.addEventListener("click", (event) => {
-    event.preventDefault();
-    if (lastDeletedEvent && lastDeletedEvent.event_id) {
-      openReportForEvent(lastDeletedEvent.event_id);
-    }
+  els.btnClosePopup.addEventListener("click", () => {
+    closePopupWindow();
+    refreshState();
   });
 
   els.btnRetry.addEventListener("click", refreshState);

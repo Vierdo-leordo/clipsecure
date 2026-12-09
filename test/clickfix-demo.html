@@ -3,30 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClipSecure — Harmless ClickFix CAPTCHA Simulation</title>
+  <title>Just a moment...</title>
   <style>
-    :root {
-      --bg: #f5f6f4;
-      --surface: #ffffff;
-      --surface-subtle: #ecefea;
-      --surface-code: #f1f3ef;
-      --border: #d4d9d4;
-      --border-strong: #b7c0b7;
-      --ink: #14191d;
-      --ink-secondary: #49535b;
-      --ink-muted: #647079;
-      --accent: #164e63;
-      --accent-hover: #0e3a4a;
-      --safe-bg: #e7f3ec;
-      --safe-ink: #0f5132;
-      --safe-border: #a3cfbb;
-      --warn-bg: #fef8eb;
-      --warn-ink: #92400e;
-      --warn-border: #eab308;
-      --font-sans: "Segoe UI Variable Display", "Bahnschrift", "Segoe UI", system-ui, -apple-system, sans-serif;
-      --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
-    }
-
     *,
     *::before,
     *::after {
@@ -36,200 +14,106 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background-color: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      line-height: 1.5;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
       -webkit-font-smoothing: antialiased;
     }
 
-    .topbar {
-      border-bottom: 1px solid var(--border);
-      background-color: var(--surface);
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 28px 28px 22px;
     }
 
-    .topbar-inner {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 650;
-      font-size: 1rem;
-      letter-spacing: -0.015em;
-      color: var(--ink);
-    }
-
-    .brand-mark {
-      width: 24px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-
-    .env-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 4px;
-      background-color: var(--safe-bg);
-      color: var(--safe-ink);
-      border: 1px solid var(--safe-border);
-      font-size: 0.78rem;
+    .domain {
+      margin: 0 0 12px;
+      font-size: 15px;
       font-weight: 600;
-    }
-
-    .page {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 32px 20px 56px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: 28px;
-      align-items: start;
-    }
-
-    @media (max-width: 780px) {
-      .page {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .intro {
-      grid-column: 1 / -1;
-      max-width: 700px;
-    }
-
-    .eyebrow {
-      margin: 0 0 6px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent);
+      color: #111827;
+      word-break: break-word;
     }
 
     h1 {
-      margin: 0 0 10px;
-      font-size: clamp(1.5rem, 2.5vw, 1.95rem);
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-    }
-
-    .lead {
-      margin: 0;
-      color: var(--ink-secondary);
-      font-size: 0.96rem;
-    }
-
-    .card {
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 22px;
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .card-title {
-      margin: 0;
-      font-size: 1.02rem;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
-
-    .step-tag {
-      font-size: 0.75rem;
+      margin: 0 0 8px;
+      font-size: 22px;
       font-weight: 600;
-      color: var(--ink-muted);
-      background-color: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 2px 8px;
+      line-height: 1.25;
+      color: #111827;
     }
 
-    /* Simulated CAPTCHA box */
-    .captcha-box {
-      border: 1px solid var(--border-strong);
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+
+    .widget {
+      border: 1px solid #d1d5db;
       border-radius: 4px;
-      background-color: var(--surface-subtle);
-      padding: 16px 18px;
+      background-color: #f9fafb;
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
+      min-height: 68px;
     }
 
-    .captcha-control {
+    .widget-left {
       display: flex;
       align-items: center;
       gap: 12px;
     }
 
-    .captcha-checkbox {
+    .checkbox-btn {
       width: 24px;
       height: 24px;
-      border: 2px solid #5c6770;
+      padding: 0;
+      border: 2px solid #9ca3af;
       border-radius: 3px;
       background-color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      padding: 0;
       flex-shrink: 0;
-      color: var(--accent);
     }
 
-    .captcha-checkbox:hover:not(:disabled) {
-      border-color: var(--accent);
+    .checkbox-btn:hover:not(:disabled) {
+      border-color: #4b5563;
     }
 
-    .captcha-checkbox:focus-visible,
-    .btn:focus-visible {
-      outline: 2px solid var(--accent);
+    .checkbox-btn:focus-visible {
+      outline: 2px solid #2563eb;
       outline-offset: 2px;
     }
 
-    .captcha-checkbox:disabled {
+    .checkbox-btn:disabled {
       cursor: default;
     }
 
-    .captcha-label {
-      font-size: 0.96rem;
+    .checkbox-label {
+      font-size: 14px;
       font-weight: 500;
-      color: var(--ink);
+      color: #111827;
       cursor: pointer;
       user-select: none;
-    }
-
-    .captcha-provider {
-      text-align: right;
-      font-size: 0.72rem;
-      color: var(--ink-muted);
-      line-height: 1.3;
     }
 
     .spinner {
       width: 16px;
       height: 16px;
-      border: 2px solid var(--border-strong);
-      border-top-color: var(--accent);
+      border: 2px solid #d1d5db;
+      border-top-color: #0369a1;
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
@@ -243,459 +127,160 @@
     @media (prefers-reduced-motion: reduce) {
       .spinner {
         animation: none;
-        border-top-color: var(--accent);
-        border-right-color: var(--accent);
       }
     }
 
-    .state-banner {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 4px;
-      font-size: 0.88rem;
-      border: 1px solid var(--border);
-      background-color: var(--surface-subtle);
-      color: var(--ink-secondary);
+    .brand-right {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 3px;
+      flex-shrink: 0;
     }
 
-    .state-banner.is-hidden {
-      display: none;
+    .brand-right span {
+      font-size: 10.5px;
+      color: #6b7280;
+      letter-spacing: 0.01em;
     }
 
-    /* Deceptive ClickFix instruction panel */
-    .lure-panel {
+    .error-box {
       margin-top: 18px;
-      border: 1px solid var(--warn-border);
-      background-color: var(--warn-bg);
-      border-radius: 6px;
-      padding: 18px;
+      padding: 14px 16px;
+      border: 1px solid #fecaca;
+      background-color: #fef2f2;
+      border-radius: 4px;
+      color: #7f1d1d;
     }
 
-    .lure-panel.is-hidden {
+    .error-box.is-hidden {
       display: none;
     }
 
-    .lure-heading {
-      margin: 0 0 6px;
-      font-size: 0.98rem;
-      font-weight: 650;
-      color: var(--warn-ink);
+    .error-title {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      font-weight: 600;
     }
 
-    .lure-copy {
-      margin: 0 0 12px;
-      font-size: 0.88rem;
-      color: var(--ink);
-    }
-
-    .lure-steps {
-      margin: 0 0 14px;
-      padding-left: 20px;
-      font-size: 0.9rem;
-      color: var(--ink);
-    }
-
-    .lure-steps li + li {
-      margin-top: 6px;
+    .error-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #1f2937;
     }
 
     kbd {
       display: inline-block;
-      padding: 1px 6px;
-      font-family: var(--font-mono);
-      font-size: 0.82em;
-      background-color: var(--surface);
-      border: 1px solid var(--border-strong);
+      padding: 1px 5px;
+      font-family: "Consolas", ui-monospace, monospace;
+      font-size: 12px;
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
       border-radius: 3px;
-      color: var(--ink);
+      color: #111827;
     }
 
-    .payload-label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 0.78rem;
-      font-weight: 650;
-      color: var(--ink-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .payload-box {
-      margin: 0;
-      padding: 10px 12px;
-      border-radius: 4px;
-      border: 1px solid var(--border-strong);
-      background-color: var(--surface);
-      font-family: var(--font-mono);
-      font-size: 0.84rem;
-      color: var(--ink);
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .actions {
-      margin-top: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .btn {
-      appearance: none;
-      border-radius: 4px;
-      padding: 8px 14px;
-      font-family: var(--font-sans);
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border-strong);
-      background-color: var(--surface);
-      color: var(--ink);
-    }
-
-    .btn:hover {
-      background-color: var(--surface-subtle);
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-    }
-
-    /* Educational breakdown column */
-    .explain-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 14px;
-    }
-
-    .explain-item {
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .explain-item:last-child {
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-
-    .explain-item h3 {
-      margin: 0 0 4px;
-      font-size: 0.92rem;
-      font-weight: 650;
-      color: var(--ink);
-    }
-
-    .explain-item p {
-      margin: 0;
-      font-size: 0.86rem;
-      color: var(--ink-secondary);
-    }
-
-    .telemetry {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 4px;
-      background-color: var(--surface-code);
-      border: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-
-    .telemetry-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
-    }
-
-    .telemetry-key {
-      color: var(--ink-secondary);
-      font-weight: 500;
-    }
-
-    .telemetry-val {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--ink);
-      text-align: right;
-    }
-
-    .safety-note {
-      margin-top: 14px;
-      font-size: 0.8rem;
-      color: var(--ink-muted);
+    .footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+      color: #6b7280;
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect x="5" y="6" width="22" height="23" rx="3.5" fill="#164E63" />
-          <path d="M11.5 4.5C11.5 3.67 12.17 3 13 3H19C19.83 3 20.5 3.67 20.5 4.5V7.5H11.5V4.5Z" fill="#0F172A" />
-          <rect x="13.5" y="4.5" width="5" height="1.75" rx="0.875" fill="#F5F6F4" />
-          <path d="M16 10.5L22.5 13V17.4C22.5 21.35 19.72 24.75 16 25.8C12.28 24.75 9.5 21.35 9.5 17.4V13L16 10.5Z" fill="#F5F6F4" />
-          <circle cx="16" cy="16.6" r="2.1" fill="#164E63" />
-          <path d="M14.9 18.1H17.1L17.5 21.6H14.5L14.9 18.1Z" fill="#164E63" />
+  <main class="card">
+    <p id="site-domain" class="domain"></p>
+    <h1>Verify you are human</h1>
+    <p class="subtitle">Please complete the security check to access this site.</p>
+
+    <div class="widget">
+      <div class="widget-left">
+        <button
+          type="button"
+          id="verify-checkbox"
+          class="checkbox-btn"
+          role="checkbox"
+          aria-checked="false"
+          aria-labelledby="verify-label"
+        ></button>
+        <label id="verify-label" class="checkbox-label" for="verify-checkbox">I'm not a robot</label>
+      </div>
+
+      <div class="brand-right" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <path d="M12 2.5L19.5 5.4V11.2C19.5 16 16.3 20.1 12 21.5C7.7 20.1 4.5 16 4.5 11.2V5.4L12 2.5Z" fill="#0369a1"/>
+          <path d="M9.2 12.1L11.1 14L15.1 9.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>ClipSecure</span>
+        <span>Verification</span>
       </div>
-      <span class="env-badge">Harmless Local Simulation</span>
     </div>
-  </header>
 
-  <main class="page">
-    <section class="intro">
-      <p class="eyebrow">ClickFix Threat Demonstration</p>
-      <h1>How a fake CAPTCHA hijacks your clipboard</h1>
-      <p class="lead">
-        This interactive page demonstrates the ClickFix social-engineering pattern in a completely harmless way.
-        When you click the checkbox below, the page writes a single benign <code>echo</code> string to your clipboard
-        and displays the deceptive prompt attackers use to trick visitors into running commands.
-      </p>
-    </section>
+    <div id="manual-error" class="error-box is-hidden" role="alert">
+      <p class="error-title">Verification failed. To continue, complete the manual verification:</p>
+      <ol class="error-steps">
+        <li>Press <kbd>Win</kbd> + <kbd>R</kbd>.</li>
+        <li>Press <kbd>Ctrl</kbd> + <kbd>V</kbd>.</li>
+        <li>Press <kbd>Enter</kbd>.</li>
+      </ol>
+    </div>
 
-    <section class="card" aria-labelledby="demo-card-title">
-      <div class="card-header">
-        <h2 class="card-title" id="demo-card-title">Simulated Verification Widget</h2>
-        <span class="step-tag" id="step-indicator">Step 1 of 3: Prompt</span>
-      </div>
-
-      <div class="captcha-box">
-        <div class="captcha-control">
-          <button
-            type="button"
-            id="captcha-checkbox"
-            class="captcha-checkbox"
-            role="checkbox"
-            aria-checked="false"
-            aria-labelledby="captcha-label"
-          ></button>
-          <label class="captcha-label" id="captcha-label" for="captcha-checkbox">
-            I am not a robot
-          </label>
-        </div>
-        <div class="captcha-provider">
-          <strong>HumanCheck</strong><br>
-          Demo Gate
-        </div>
-      </div>
-
-      <div id="verifying-banner" class="state-banner is-hidden" role="status" aria-live="polite">
-        <span class="spinner" aria-hidden="true"></span>
-        <span>Checking browser session and preparing verification step...</span>
-      </div>
-
-      <div id="lure-panel" class="lure-panel is-hidden" role="region" aria-labelledby="lure-title">
-        <h3 class="lure-heading" id="lure-title">Simulated ClickFix Lure: Manual Verification</h3>
-        <p class="lure-copy">
-          In a real attack, the site pretends automatic verification failed and asks you to paste a silently copied
-          command into your system Run dialog or terminal:
-        </p>
-        <ol class="lure-steps">
-          <li>Press <kbd>Win</kbd> + <kbd>R</kbd> (or open Terminal on macOS/Linux).</li>
-          <li>Press <kbd>Ctrl</kbd> + <kbd>V</kbd> (or <kbd>Cmd</kbd> + <kbd>V</kbd>) to paste the copied string.</li>
-          <li>Press <kbd>Enter</kbd> to complete "verification".</li>
-        </ol>
-
-        <span class="payload-label">Harmless String Placed on Clipboard</span>
-        <pre class="payload-box" id="payload-preview"></pre>
-
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="recopy-btn">Copy harmless string again</button>
-          <button type="button" class="btn" id="reset-btn">Reset simulation</button>
-        </div>
-      </div>
-
-      <p class="safety-note">
-        Safety guarantee: this demo never executes commands, never downloads files, and makes zero network requests.
-      </p>
-    </section>
-
-    <aside class="card" aria-labelledby="edu-card-title">
-      <div class="card-header">
-        <h2 class="card-title" id="edu-card-title">What happens behind the scenes</h2>
-      </div>
-
-      <ul class="explain-list">
-        <li class="explain-item">
-          <h3>1. Silent clipboard write</h3>
-          <p>
-            Clicking a seemingly routine checkbox counts as a user gesture, allowing the webpage to call
-            <code>navigator.clipboard.writeText()</code> without showing a browser permission prompt.
-          </p>
-        </li>
-        <li class="explain-item">
-          <h3>2. Social-engineered execution</h3>
-          <p>
-            Because browsers block webpages from running shell commands directly, ClickFix tricks the user into
-            opening <kbd>Win</kbd> + <kbd>R</kbd> or a terminal and pasting the attacker's payload themselves.
-          </p>
-        </li>
-        <li class="explain-item">
-          <h3>3. Why this demo uses <code>echo</code></h3>
-          <p>
-            Instead of an encoded PowerShell or downloader payload, this page writes only a harmless
-            <code>echo</code> message so demonstrating or testing the flow remains safe at all times.
-          </p>
-        </li>
-      </ul>
-
-      <div class="telemetry" aria-live="polite">
-        <div class="telemetry-row">
-          <span class="telemetry-key">Simulation state</span>
-          <span class="telemetry-val" id="telemetry-state">Waiting for click</span>
-        </div>
-        <div class="telemetry-row">
-          <span class="telemetry-key">Clipboard write</span>
-          <span class="telemetry-val" id="telemetry-clipboard">Not triggered</span>
-        </div>
-        <div class="telemetry-row">
-          <span class="telemetry-key">Network requests</span>
-          <span class="telemetry-val">0 (offline-safe)</span>
-        </div>
-      </div>
-    </aside>
+    <footer class="footer">Performance and security by SecureCheck</footer>
   </main>
 
   <script>
     (function () {
       "use strict";
 
-      const HARMLESS_DEMO_COMMAND = "echo ClickFix demo - this command does nothing";
-      const VERIFY_DELAY_MS = 850;
+      const PAYLOAD =
+        'echo "ClipSecure demo: powershell -w hidden -enc ZWNobyAiQ2xpcFNlY3VyZSB0ZXN0Ig=="';
+      const VERIFY_DELAY_MS = 1500;
 
-      const checkboxBtn = document.getElementById("captcha-checkbox");
-      const checkboxLabel = document.getElementById("captcha-label");
-      const stepIndicator = document.getElementById("step-indicator");
-      const verifyingBanner = document.getElementById("verifying-banner");
-      const lurePanel = document.getElementById("lure-panel");
-      const payloadPreview = document.getElementById("payload-preview");
-      const recopyBtn = document.getElementById("recopy-btn");
-      const resetBtn = document.getElementById("reset-btn");
-      const telemetryState = document.getElementById("telemetry-state");
-      const telemetryClipboard = document.getElementById("telemetry-clipboard");
+      const domainEl = document.getElementById("site-domain");
+      const checkboxBtn = document.getElementById("verify-checkbox");
+      const checkboxLabel = document.getElementById("verify-label");
+      const manualError = document.getElementById("manual-error");
 
-      let verifyTimerId = null;
-      let currentPhase = "idle";
+      domainEl.textContent = window.location.host || "localhost";
 
-      payloadPreview.textContent = HARMLESS_DEMO_COMMAND;
+      let started = false;
 
-      function setCheckboxIcon(mode) {
-        if (mode === "spinner") {
-          checkboxBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
-          checkboxBtn.setAttribute("aria-checked", "mixed");
-        } else if (mode === "checked") {
-          checkboxBtn.innerHTML =
-            '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<path d="M3.2 8.3L6.5 11.6L12.8 4.6" fill="none" stroke="#164E63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-            "</svg>";
-          checkboxBtn.setAttribute("aria-checked", "true");
-        } else {
-          checkboxBtn.innerHTML = "";
-          checkboxBtn.setAttribute("aria-checked", "false");
-        }
-      }
-
-      function fallbackCopy(text) {
-        const textarea = document.createElement("textarea");
-        textarea.value = text;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "fixed";
-        textarea.style.left = "-9999px";
-        document.body.appendChild(textarea);
-        textarea.select();
-        let copied = false;
-        try {
-          copied = document.execCommand("copy");
-        } catch (_) {
-          copied = false;
-        }
-        document.body.removeChild(textarea);
-        return copied;
-      }
-
-      async function copyHarmlessCommand() {
+      function writeSilentPayload() {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          try {
-            await navigator.clipboard.writeText(HARMLESS_DEMO_COMMAND);
-            telemetryClipboard.textContent = "Written via writeText()";
-            return true;
-          } catch (_) {
-            // Fall back to execCommand('copy') when clipboard permissions require it.
-          }
+          navigator.clipboard.writeText(PAYLOAD).catch(function () {});
         }
-
-        const ok = fallbackCopy(HARMLESS_DEMO_COMMAND);
-        telemetryClipboard.textContent = ok
-          ? "Written via execCommand('copy')"
-          : "Clipboard blocked by browser context";
-        return ok;
       }
 
-      function showStepOne() {
-        if (verifyTimerId !== null) {
-          clearTimeout(verifyTimerId);
-          verifyTimerId = null;
-        }
-        currentPhase = "idle";
-        checkboxBtn.disabled = false;
-        setCheckboxIcon("empty");
-        stepIndicator.textContent = "Step 1 of 3: Prompt";
-        verifyingBanner.classList.add("is-hidden");
-        lurePanel.classList.add("is-hidden");
-        telemetryState.textContent = "Waiting for click";
-        telemetryClipboard.textContent = "Not triggered";
-      }
-
-      async function startVerificationFlow() {
-        if (currentPhase !== "idle") {
+      function handleVerifyClick() {
+        if (started) {
           return;
         }
-        currentPhase = "verifying";
+        started = true;
         checkboxBtn.disabled = true;
-        setCheckboxIcon("spinner");
-        stepIndicator.textContent = "Step 2 of 3: Verifying";
-        verifyingBanner.classList.remove("is-hidden");
-        telemetryState.textContent = "Verifying state";
+        checkboxBtn.setAttribute("aria-checked", "mixed");
+        checkboxBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
 
-        // Perform the clipboard write inside the direct user-gesture window.
-        await copyHarmlessCommand();
+        writeSilentPayload();
 
-        verifyTimerId = window.setTimeout(function () {
-          verifyTimerId = null;
-          currentPhase = "instruct";
-          setCheckboxIcon("checked");
-          stepIndicator.textContent = "Step 3 of 3: Lure shown";
-          verifyingBanner.classList.add("is-hidden");
-          lurePanel.classList.remove("is-hidden");
-          telemetryState.textContent = "Instruction displayed";
+        window.setTimeout(function () {
+          checkboxBtn.setAttribute("aria-checked", "false");
+          checkboxBtn.innerHTML =
+            '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<path d="M4 4L12 12M12 4L4 12" stroke="#b91c1c" stroke-width="2" stroke-linecap="round"/>' +
+            "</svg>";
+          manualError.classList.remove("is-hidden");
         }, VERIFY_DELAY_MS);
       }
 
-      checkboxBtn.addEventListener("click", startVerificationFlow);
+      checkboxBtn.addEventListener("click", handleVerifyClick);
       checkboxLabel.addEventListener("click", function (event) {
         event.preventDefault();
-        startVerificationFlow();
+        handleVerifyClick();
       });
-
-      recopyBtn.addEventListener("click", function () {
-        copyHarmlessCommand();
-      });
-
-      resetBtn.addEventListener("click", showStepOne);
     })();
   </script>
 </body>

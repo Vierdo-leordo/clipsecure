@@ -22,7 +22,6 @@
 
   const els = {
     reportActions: document.getElementById("report-actions"),
-    btnCopySummary: document.getElementById("btn-copy-summary"),
     btnDownloadJson: document.getElementById("btn-download-json"),
     btnPrint: document.getElementById("btn-print"),
     stateLoading: document.getElementById("state-loading"),
@@ -32,18 +31,17 @@
     reportContent: document.getElementById("report-content"),
     summaryBanner: document.getElementById("summary-banner"),
     verdictBadge: document.getElementById("verdict-badge"),
-    detailBadge: document.getElementById("detail-badge"),
     offlineBadge: document.getElementById("offline-badge"),
     riskScore: document.getElementById("risk-score"),
     reportHeadline: document.getElementById("report-headline"),
+    reportTime: document.getElementById("report-time"),
     reportExplanation: document.getElementById("report-explanation"),
-    valDomain: document.getElementById("val-domain"),
     valUrl: document.getElementById("val-url"),
+    valDomain: document.getElementById("val-domain"),
     valTitle: document.getElementById("val-title"),
-    valTimestamp: document.getElementById("val-timestamp"),
-    valUserAction: document.getElementById("val-user-action"),
+    valExtVersion: document.getElementById("val-ext-version"),
+    valUserAgent: document.getElementById("val-user-agent"),
     rulesCount: document.getElementById("rules-count"),
-    rulesPrimaryReason: document.getElementById("rules-primary-reason"),
     rulesList: document.getElementById("rules-list"),
     copiedDetails: document.getElementById("copied-details"),
     copiedMeta: document.getElementById("copied-meta"),
@@ -51,21 +49,14 @@
     truncatedNote: document.getElementById("truncated-note"),
     basicNoticeCard: document.getElementById("basic-notice-card"),
     basicNoticeText: document.getElementById("basic-notice-text"),
-    fullTechnicalCard: document.getElementById("full-technical-card"),
-    basicEnvCard: document.getElementById("basic-env-card"),
+    attackerDetailsCard: document.getElementById("attacker-details-card"),
     valIps: document.getElementById("val-ips"),
     valRdns: document.getElementById("val-rdns"),
     valRegCreated: document.getElementById("val-reg-created"),
     valRegRegistrar: document.getElementById("val-reg-registrar"),
     valWriteMethod: document.getElementById("val-write-method"),
     valEventId: document.getElementById("val-event-id"),
-    valExtVersion: document.getElementById("val-ext-version"),
-    valAnalysisMode: document.getElementById("val-analysis-mode"),
-    valUserAgent: document.getElementById("val-user-agent"),
     techMissingExplanation: document.getElementById("tech-missing-explanation"),
-    valBasicExtVersion: document.getElementById("val-basic-ext-version"),
-    valBasicWriteMethod: document.getElementById("val-basic-write-method"),
-    valBasicUserAgent: document.getElementById("val-basic-user-agent"),
     portalLink: document.getElementById("portal-link")
   };
 
@@ -149,7 +140,7 @@
       const parsed = new URL(rawUrl);
       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
         els.portalLink.href = parsed.href;
-        els.portalLink.textContent = parsed.hostname;
+        els.portalLink.textContent = parsed.href;
         return;
       }
     } catch (_) {
@@ -168,7 +159,7 @@
       return String(isoString);
     }
     try {
-      const formatted = date.toLocaleString(undefined, {
+      return date.toLocaleString(undefined, {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -177,20 +168,9 @@
         second: "2-digit",
         timeZoneName: "short"
       });
-      return `${formatted} (${isoString})`;
     } catch (_) {
       return String(isoString);
     }
-  }
-
-  function formatUserAction(action) {
-    if (action === "deleted") {
-      return "Deleted by user";
-    }
-    if (action === "ignored") {
-      return "Ignored by user";
-    }
-    return "No action recorded yet";
   }
 
   function getDisplayDomain(event) {
@@ -236,39 +216,38 @@
 
     const score = typeof event.score === "number" ? event.score : null;
     const isFull = isFullDetailReport(event, cfg);
-    const isMalicious = event.verdict === "malicious" || (score !== null && score >= cfg.DETAIL_FULL_MIN_SCORE);
+    const isMalicious =
+      event.verdict === "malicious" || (score !== null && score >= cfg.DETAIL_FULL_MIN_SCORE);
     const tone = isMalicious ? "malicious" : "suspicious";
 
     els.summaryBanner.className = `summary-banner summary-banner--${tone}`;
     els.verdictBadge.textContent = isMalicious ? "Malicious" : "Suspicious";
     els.verdictBadge.className = `verdict-badge verdict-badge--${tone}`;
-    els.detailBadge.textContent = isFull ? "Full Technical Report" : "Basic Report";
     els.offlineBadge.classList.toggle("is-hidden", !event.checked_offline);
     els.riskScore.textContent = score !== null ? `${score} / 100` : "N/A";
 
-    els.reportHeadline.textContent = isMalicious
-      ? "High-Risk Clipboard Command Detected"
-      : "Suspicious Clipboard Command Detected";
-
+    els.reportHeadline.textContent = "ClickFix report";
+    els.reportTime.textContent = `Detected: ${formatLocalTimestamp(event.created_at)}`;
     els.reportExplanation.textContent =
       (typeof event.explanation === "string" && event.explanation.trim()) ||
       (typeof event.reason === "string" && event.reason.trim()) ||
       "ClipSecure flagged this clipboard write because it matched ClickFix-style command patterns.";
 
-    els.valDomain.textContent = getDisplayDomain(event);
     els.valUrl.textContent =
       typeof event.page_url === "string" && event.page_url.trim() ? event.page_url : "Unavailable";
+    els.valDomain.textContent = getDisplayDomain(event);
     els.valTitle.textContent =
       typeof event.page_title === "string" && event.page_title.trim() ? event.page_title : "Untitled page";
-    els.valTimestamp.textContent = formatLocalTimestamp(event.created_at);
-    els.valUserAction.textContent = formatUserAction(event.user_action);
+    els.valExtVersion.textContent =
+      typeof event.extension_version === "string" && event.extension_version.trim()
+        ? event.extension_version
+        : cfg.EXTENSION_VERSION;
+    els.valUserAgent.textContent =
+      typeof event.user_agent === "string" && event.user_agent.trim() ? event.user_agent : "Unavailable";
 
-    // Matched rules
+    // Matched rules with plain meaning each
     const rules = Array.isArray(event.matched_rules) ? event.matched_rules : [];
     els.rulesCount.textContent = `${rules.length} matched`;
-    els.rulesPrimaryReason.textContent =
-      typeof event.reason === "string" && event.reason.trim() ? event.reason : "";
-
     els.rulesList.innerHTML = "";
     if (rules.length === 0) {
       const li = document.createElement("li");
@@ -311,7 +290,7 @@
       }
     }
 
-    // Copied text (collapsible)
+    // Copied command in collapsed block
     const copiedText =
       typeof event.text_full === "string" && event.text_full.length > 0
         ? event.text_full
@@ -324,24 +303,10 @@
     els.copiedMeta.textContent = `${copiedText.length} characters`;
     els.truncatedNote.classList.toggle("is-hidden", !event.truncated);
 
-    // Detail gating (Basic vs Full)
-    const extVersion =
-      typeof event.extension_version === "string" && event.extension_version.trim()
-        ? event.extension_version
-        : cfg.EXTENSION_VERSION;
-    const writeMethod =
-      typeof event.write_method === "string" && event.write_method.trim()
-        ? event.write_method
-        : "Unavailable";
-    const userAgent =
-      typeof event.user_agent === "string" && event.user_agent.trim()
-        ? event.user_agent
-        : "Unavailable";
-
+    // Score-based detail gating
     if (isFull) {
       els.basicNoticeCard.classList.add("is-hidden");
-      els.basicEnvCard.classList.add("is-hidden");
-      els.fullTechnicalCard.classList.remove("is-hidden");
+      els.attackerDetailsCard.classList.remove("is-hidden");
 
       const ips = Array.isArray(event.ip_addresses)
         ? event.ip_addresses.filter((ip) => typeof ip === "string" && ip.trim())
@@ -359,34 +324,31 @@
         event.registration_info && typeof event.registration_info === "object"
           ? event.registration_info
           : null;
-      const regCreated = reg && typeof reg.created === "string" && reg.created.trim() ? reg.created.trim() : null;
+      const regCreated =
+        reg && typeof reg.created === "string" && reg.created.trim() ? reg.created.trim() : null;
       const regRegistrar =
         reg && typeof reg.registrar === "string" && reg.registrar.trim() ? reg.registrar.trim() : null;
 
       els.valRegCreated.textContent = regCreated || "Unavailable";
       els.valRegRegistrar.textContent = regRegistrar || "Unavailable";
-
-      els.valWriteMethod.textContent = writeMethod;
+      els.valWriteMethod.textContent =
+        typeof event.write_method === "string" && event.write_method.trim()
+          ? event.write_method
+          : "Unavailable";
       els.valEventId.textContent = event.event_id || "Unavailable";
-      els.valExtVersion.textContent = extVersion;
-      els.valAnalysisMode.textContent = event.checked_offline
-        ? "Offline local ruleset"
-        : "Backend + local ruleset";
-      els.valUserAgent.textContent = userAgent;
 
       const missingParts = !hasIps || !rdns || !regCreated || !regRegistrar;
       if (missingParts) {
         els.techMissingExplanation.classList.remove("is-hidden");
         els.techMissingExplanation.textContent = event.checked_offline
-          ? "Network enrichment fields (IP, reverse DNS, and registration details) could not be resolved because this event was analyzed offline."
-          : "Some network enrichment fields could not be resolved for this domain or were not returned by the analysis service.";
+          ? "Network details could not be resolved because this event was analyzed offline."
+          : "Some network or registration fields could not be resolved for this domain.";
       } else {
         els.techMissingExplanation.classList.add("is-hidden");
         els.techMissingExplanation.textContent = "";
       }
     } else {
-      // Basic report: hide all IP/DNS/registration details and display exact explanatory note.
-      els.fullTechnicalCard.classList.add("is-hidden");
+      els.attackerDetailsCard.classList.add("is-hidden");
       els.valIps.textContent = "";
       els.valRdns.textContent = "";
       els.valRegCreated.textContent = "";
@@ -394,11 +356,6 @@
       els.basicNoticeText.textContent =
         `Technical details such as the IP address are shown only when the risk score is ${cfg.DETAIL_FULL_MIN_SCORE} or above.`;
       els.basicNoticeCard.classList.remove("is-hidden");
-      els.basicEnvCard.classList.remove("is-hidden");
-
-      els.valBasicExtVersion.textContent = extVersion;
-      els.valBasicWriteMethod.textContent = writeMethod;
-      els.valBasicUserAgent.textContent = userAgent;
     }
 
     configurePortalLink();
@@ -436,40 +393,6 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function copyReportSummary() {
-    if (!renderedEvent || !navigator.clipboard || !navigator.clipboard.writeText) {
-      return;
-    }
-    const cfg = getConfig();
-    const isFull = isFullDetailReport(renderedEvent, cfg);
-    const lines = [
-      "ClipSecure Incident Summary",
-      `Event ID: ${renderedEvent.event_id || "Unavailable"}`,
-      `Verdict: ${renderedEvent.verdict || "unknown"} (Score: ${renderedEvent.score ?? "N/A"}/100)`,
-      `Domain: ${getDisplayDomain(renderedEvent)}`,
-      `Page URL: ${renderedEvent.page_url || "Unavailable"}`,
-      `Timestamp: ${renderedEvent.created_at || "Unavailable"}`,
-      `Reason: ${renderedEvent.reason || "Unavailable"}`
-    ];
-    if (isFull) {
-      const ips = Array.isArray(renderedEvent.ip_addresses) && renderedEvent.ip_addresses.length > 0
-        ? renderedEvent.ip_addresses.join(", ")
-        : "Could not resolve";
-      lines.push(`Resolved IPs: ${ips}`);
-    }
-
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      const original = els.btnCopySummary.textContent;
-      els.btnCopySummary.textContent = "Copied";
-      window.setTimeout(() => {
-        els.btnCopySummary.textContent = original;
-      }, 1500);
-    } catch (_) {
-      // Ignore clipboard write refusal.
-    }
-  }
-
   async function initReport() {
     showLoading();
     configurePortalLink();
@@ -505,7 +428,6 @@
 
   els.btnDownloadJson.addEventListener("click", downloadJsonReport);
   els.btnPrint.addEventListener("click", () => window.print());
-  els.btnCopySummary.addEventListener("click", copyReportSummary);
   els.btnReload.addEventListener("click", initReport);
 
   window.addEventListener("beforeprint", () => {

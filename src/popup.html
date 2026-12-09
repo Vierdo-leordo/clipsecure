@@ -11,19 +11,12 @@
     <header class="popup-header">
       <div class="brand">
         <img src="../assets/logo.svg" alt="" class="brand-logo" width="24" height="24">
-        <div class="brand-text">
-          <span class="brand-name">ClipSecure</span>
-          <span class="brand-sub">Clipboard Guard</span>
-        </div>
+        <span class="brand-name">ClipSecure</span>
       </div>
       <span id="header-status-pill" class="status-pill status-pill--neutral">Checking</span>
     </header>
 
     <div id="offline-banner" class="offline-banner is-hidden" role="status" aria-live="polite">
-      <svg class="banner-icon" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M8 4.5V8.5M8 11.2V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
       <span>Offline mode: checked locally without server enrichment.</span>
     </div>
 
@@ -36,10 +29,10 @@
       <!-- Loading State -->
       <section id="view-loading" class="view view-loading" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
-        <p class="loading-label">Loading clipboard protection status...</p>
+        <p class="loading-label">Checking clipboard status...</p>
       </section>
 
-      <!-- Warning State (Malicious or Suspicious) -->
+      <!-- Warning State -->
       <section id="view-warning" class="view is-hidden" aria-labelledby="warning-title">
         <div id="warning-card" class="warning-card">
           <div class="warning-top">
@@ -47,28 +40,12 @@
             <span id="warning-score" class="score-chip"></span>
           </div>
 
-          <h1 id="warning-title" class="warning-title">Dangerous command copied</h1>
-          <p id="warning-explanation" class="warning-explanation"></p>
+          <h1 id="warning-title" class="warning-title">Immediate Action Required</h1>
+          <p id="warning-reason" class="warning-reason"></p>
 
-          <dl class="meta-grid">
-            <div class="meta-row">
-              <dt>Website</dt>
-              <dd id="warning-domain" class="mono-value"></dd>
-            </div>
-            <div class="meta-row">
-              <dt>Triggered checks</dt>
-              <dd>
-                <ul id="warning-rules" class="rule-list"></ul>
-              </dd>
-            </div>
-          </dl>
+          <ul id="warning-rules" class="rule-tags" aria-label="Matched checks"></ul>
 
-          <div class="preview-block">
-            <div class="preview-header">
-              <span>Clipboard preview (first 200 chars)</span>
-            </div>
-            <pre id="warning-preview" class="preview-code"></pre>
-          </div>
+          <pre id="warning-preview" class="preview-code" aria-label="Copied command preview"></pre>
         </div>
 
         <!-- Exact Tab order: Delete Command -> Ignore -> Report -->
@@ -79,40 +56,27 @@
         </div>
       </section>
 
-      <!-- Deleted Confirmation State -->
+      <!-- Deleted State (neutral slate, no green) -->
       <section id="view-deleted" class="view is-hidden" aria-labelledby="deleted-title" role="status" aria-live="polite">
         <div class="deleted-card">
-          <div class="deleted-icon-wrap" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24">
-              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
-              <path d="M8 12.4L10.7 15.1L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <h1 id="deleted-title" class="deleted-title">Clipboard cleared</h1>
+          <h1 id="deleted-title" class="deleted-title">Command deleted. Your clipboard is clean.</h1>
           <p class="deleted-copy">
-            The flagged command was removed from your system clipboard. Do not run anything you did not intend to copy.
+            The flagged clipboard entry from <strong id="deleted-domain" class="mono-value"></strong> has been cleared.
           </p>
-          <div class="deleted-meta">
-            <span>Affected site:</span>
-            <strong id="deleted-domain" class="mono-value"></strong>
-          </div>
-          <div class="deleted-actions">
-            <button type="button" id="btn-deleted-done" class="btn btn-primary">View Protection Log</button>
-            <a id="link-deleted-report" class="action-link" href="#">Open Incident Report</a>
-          </div>
+          <button type="button" id="btn-close-popup" class="btn btn-primary">Close</button>
         </div>
       </section>
 
-      <!-- Idle State -->
+      <!-- Idle State (neutral slate, no green) -->
       <section id="view-idle" class="view is-hidden" aria-labelledby="idle-title">
         <div class="summary-strip">
           <div class="summary-main">
-            <h1 id="idle-title" class="idle-title">Monitoring active</h1>
-            <p class="idle-subtitle">Clipboard writes are inspected locally before anything leaves your browser.</p>
+            <h1 id="idle-title" class="idle-title">Clipboard monitor active</h1>
+            <p class="idle-subtitle">No unreviewed clipboard warnings right now.</p>
           </div>
-          <div class="count-box" aria-label="Total blocked clipboard threats">
+          <div class="count-box" aria-label="Total flagged clipboard threats">
             <span id="blocked-count" class="count-number">0</span>
-            <span class="count-label">Flagged</span>
+            <span class="count-label">Blocked</span>
           </div>
         </div>
 
