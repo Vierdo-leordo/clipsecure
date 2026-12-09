@@ -1,9 +1,9 @@
-"""Local HTTP backend server for ClipSecure (Phase 1).
+"""Local HTTP backend server for ClipSecure.
 
 Uses only the Python standard library and runs on http://localhost:8787.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
@@ -13,9 +13,17 @@ import time
 from urllib.parse import unquote, urlsplit
 import uuid
 
+try:
+    from backend.enrichment import enrich_domain
+    from backend.scoring import score_text
+except ImportError:
+    from enrichment import enrich_domain
+    from scoring import score_text
+
 HOST = "localhost"
 PORT = 8787
 SCHEMA_VERSION = "1.0.0"
+TTL_DAYS = 90
 MAX_TEXT_CHARS = 8000
 MAX_PREVIEW_CHARS = 200
 MAX_BODY_BYTES = 1024 * 1024
@@ -24,6 +32,7 @@ RATE_LIMIT_MAX_REQUESTS = 60
 RATE_LIMIT_WINDOW_SECONDS = 60
 
 ALLOWED_USER_ACTIONS = {"delete", "ignore", "report", "none"}
+USER_ACTION_ALIASES = {"deleted": "delete", "ignored": "ignore"}
 
 _reports_lock = threading.Lock()
 _reports_store: dict[str, dict] = {}
@@ -75,68 +84,6 @@ def _is_rate_limited(client_ip: str) -> bool:
         timestamps.append(now)
         _request_timestamps[client_ip] = timestamps
         return False
-
-
-def _temporary_scoring_stub(text: str, payload: dict) -> dict:
-    """TEMPORARY SCORING STUB for POST /v1/check (Phase 1).
-
-    This placeholder will be replaced by backend/scoring.py in Phase 2.
-    """
-    normalized = re.sub(r"\s+", " ", text.strip()).lower()
-
-    high_risk_tokens = (
-        "powershell",
-        "pwsh",
-        "mshta",
-        "certutil",
-        "msiexec",
-        "invoke-expression",
-        "osascript",
-        "frombase64string",
-    )
-    medium_risk_tokens = (
-        "curl ",
-        "wget ",
-        "iwr ",
-        "irm ",
-        "iex",
-        "bash",
-        "cmd /c",
-    )
-
-    if any(token in normalized for token in high_risk_tokens):
-        score = 70
-        verdict = "malicious"
-        reason = "Temporary backend stub flagged high-risk command keywords."
-        explanation = (
-            "Temporary Phase 1 scoring stub detected high-risk shell or Windows "
-            "execution keywords. Full rule scoring will be enabled in Phase 2."
-        )
-    elif any(token in normalized for token in medium_risk_tokens):
-        score = 35
-        verdict = "suspicious"
-        reason = "Temporary backend stub flagged potentially risky shell keywords."
-        explanation = (
-            "Temporary Phase 1 scoring stub detected shell-related keywords. "
-            "Full rule scoring will be enabled in Phase 2."
-        )
-    else:
-        score = 0
-        verdict = "safe"
-        reason = "No suspicious patterns found by temporary backend stub."
-        explanation = "Temporary Phase 1 scoring stub found no high-risk keywords."
-
-    matched_rules = payload.get("matched_rules")
-    if not isinstance(matched_rules, list):
-        matched_rules = []
-
-    return {
-        "verdict": verdict,
-        "score": score,
-        "matched_rules": matched_rules,
-        "reason": reason,
-        "explanation": explanation,
-    }
 
 
 def _extract_nonempty_text(payload: dict, allow_text_full: bool = False) -> tuple[str, bool]:
@@ -277,7 +224,7 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
             self._send_error_json(400, str(exc))
             return
 
-        result = _temporary_scoring_stub(text_full, payload)
+        result = score_text(text_full)
         response = {
             "verdict": result["verdict"],
             "score": result["score"],
@@ -297,6 +244,8 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
             return
 
         raw_user_action = payload.get("user_action", "report")
+        if isinstance(raw_user_action, str):
+            raw_user_action = USER_ACTION_ALIASES.get(raw_user_action, raw_user_action)
         if not isinstance(raw_user_action, str) or raw_user_action not in ALLOWED_USER_ACTIONS:
             self._send_error_json(
                 400,
@@ -353,6 +302,23 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
         user_agent = payload.get("user_agent")
         user_agent_str = user_agent if isinstance(user_agent, str) else ""
 
+        detail_level = _derive_detail_level(score)
+        if score >= 60:
+            enrichment = enrich_domain(domain_str)
+            ip_addresses = enrichment["ip_addresses"]
+            reverse_dns = enrichment["reverse_dns"]
+            registration_info = enrichment["registration_info"]
+            resolved_at = enrichment["resolved_at"]
+        else:
+            ip_addresses = None
+            reverse_dns = None
+            registration_info = None
+            resolved_at = None
+
+        stored_dt = datetime.now(timezone.utc)
+        stored_at = stored_dt.isoformat()
+        ttl_expires_at = (stored_dt + timedelta(days=TTL_DAYS)).isoformat()
+
         stored_event = {
             "event_id": event_id,
             "created_at": created_at_str,
@@ -369,15 +335,18 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
             "reason": reason_str,
             "explanation": explanation_str,
             "checked_offline": bool(payload.get("checked_offline", False)),
-            "ip_addresses": None,
-            "reverse_dns": None,
-            "registration_info": None,
-            "detail_level": _derive_detail_level(score),
+            "ip_addresses": ip_addresses,
+            "reverse_dns": reverse_dns,
+            "registration_info": registration_info,
+            "resolved_at": resolved_at,
+            "detail_level": detail_level,
             "user_action": raw_user_action,
             "extension_version": extension_version_str,
             "user_agent": user_agent_str,
             "schema_version": SCHEMA_VERSION,
-            "stored_at": _utc_now_iso(),
+            "stored_at": stored_at,
+            "ttl_days": TTL_DAYS,
+            "ttl_expires_at": ttl_expires_at,
         }
 
         with _reports_lock:
@@ -387,8 +356,8 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
             201,
             {
                 "event_id": event_id,
-                "ip_addresses": None,
-                "resolved_at": None,
+                "ip_addresses": ip_addresses,
+                "resolved_at": resolved_at,
             },
         )
 
