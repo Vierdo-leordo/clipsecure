@@ -171,17 +171,33 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
                 return
 
             path = urlsplit(self.path).path
-            if path in ("/", "/health"):
+            if path in ("/", "/health", "/v1/health"):
                 self._send_json(
                     200,
                     {
                         "service": "ClipSecure Local Backend",
                         "status": "ok",
-                        "endpoints": ["POST /v1/check", "POST /v1/report", "GET /v1/report/{event_id}"],
+                        "schema_version": SCHEMA_VERSION,
+                        "endpoints": [
+                            "POST /v1/check",
+                            "POST /v1/report",
+                            "GET /v1/report/{event_id}",
+                            "GET /health",
+                        ],
                     },
                 )
                 return
 
+            if path == "/favicon.ico":
+                self.send_response(204)
+                self._send_cors_headers()
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
+            if path in ("/v1/check", "/v1/report"):
+                self._send_error_json(405, "Method not allowed. Use POST for this endpoint.")
+                return
             if path.startswith("/v1/report/"):
                 event_id = unquote(path[len("/v1/report/") :]).strip("/")
                 if not event_id or "/" in event_id:
@@ -373,17 +389,30 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
         )
 
 
-class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):
+class _LocalThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = False
+
+    def server_bind(self) -> None:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+class _IPv6ThreadingHTTPServer(_LocalThreadingHTTPServer):
     address_family = socket.AF_INET6
 
 
 def create_server(host: str = HOST, port: int = PORT) -> ThreadingHTTPServer:
     """Create and return the configured ThreadingHTTPServer instance."""
-    return ThreadingHTTPServer((host, port), ClipSecureHandler)
+    return _LocalThreadingHTTPServer((host, port), ClipSecureHandler)
 
 
 def main() -> None:
-    servers: list[ThreadingHTTPServer] = [create_server(HOST, PORT)]
+    try:
+        servers: list[ThreadingHTTPServer] = [create_server(HOST, PORT)]
+    except OSError as exc:
+        print(f"Error: Could not bind http://{HOST}:{PORT} ({exc}). Is another instance already running?", flush=True)
+        raise SystemExit(1) from exc
 
     if HOST == "localhost" and socket.has_ipv6:
         try:

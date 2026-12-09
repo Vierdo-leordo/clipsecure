@@ -220,6 +220,18 @@ class TestLocalServerIntegration(unittest.TestCase):
             self.assertEqual(resp.status, 204)
             self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "*")
 
+    def test_root_and_health_endpoints(self) -> None:
+        for path in ("/", "/health", "/v1/health"):
+            with self.subTest(path=path):
+                status, _, body = self._request("GET", path)
+                self.assertEqual(status, 200)
+                self.assertEqual(body["status"], "ok")
+                self.assertIn("POST /v1/check", body["endpoints"])
+
+        st_method, _, err_method = self._request("GET", "/v1/check")
+        self.assertEqual(st_method, 405)
+        self.assertIn("error", err_method)
+
     def test_post_check_uses_real_scorer(self) -> None:
         sample = "powershell -w hidden -enc ZWNobyAiQ2xpcFNlY3VyZSB0ZXN0Ig=="
         expected = scoring.score_text(sample)
