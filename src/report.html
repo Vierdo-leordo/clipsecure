@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClipSecure — Incident Report</title>
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="../assets/logo.svg" alt="" class="brand-logo" width="28" height="28">
+        <div>
+          <span class="brand-name">ClipSecure</span>
+          <span class="brand-sub">Clipboard Incident Report</span>
+        </div>
+      </div>
+
+      <div id="report-actions" class="toolbar no-print is-hidden">
+        <button type="button" id="btn-copy-summary" class="btn btn-secondary">Copy Summary</button>
+        <button type="button" id="btn-download-json" class="btn btn-secondary">Download JSON</button>
+        <button type="button" id="btn-print" class="btn btn-primary">Print Report</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Loading State -->
+    <section id="state-loading" class="state-card" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="state-title">Loading incident report...</p>
+      <p class="state-copy">Retrieving stored detection details from ClipSecure.</p>
+    </section>
+
+    <!-- Error / Missing State -->
+    <section id="state-error" class="state-card state-card--error is-hidden" role="alert">
+      <h1 class="state-title">Incident report unavailable</h1>
+      <p id="error-detail" class="state-copy">The requested event could not be loaded.</p>
+      <button type="button" id="btn-reload" class="btn btn-secondary no-print">Retry</button>
+    </section>
+
+    <!-- Loaded Report Content -->
+    <article id="report-content" class="report-layout is-hidden">
+      <section class="summary-banner" id="summary-banner">
+        <div class="summary-header">
+          <div class="summary-badges">
+            <span id="verdict-badge" class="verdict-badge">Suspicious</span>
+            <span id="detail-badge" class="detail-badge">Basic Report</span>
+            <span id="offline-badge" class="offline-badge is-hidden">Checked Offline</span>
+          </div>
+          <div class="score-block">
+            <span class="score-label">Risk Score</span>
+            <span id="risk-score" class="score-value">--</span>
+          </div>
+        </div>
+
+        <h1 id="report-headline" class="report-headline">Clipboard Threat Detection</h1>
+        <p id="report-explanation" class="report-explanation"></p>
+      </section>
+
+      <div class="report-grid">
+        <!-- Core Incident Overview -->
+        <section class="card" aria-labelledby="section-overview">
+          <h2 id="section-overview" class="card-title">Event Overview</h2>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt>Domain</dt>
+              <dd id="val-domain" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Page URL</dt>
+              <dd id="val-url" class="mono break-all"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Page Title</dt>
+              <dd id="val-title"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Detected At (Local)</dt>
+              <dd id="val-timestamp"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Clipboard Action</dt>
+              <dd id="val-user-action"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Detection Rules & Reasons -->
+        <section class="card" aria-labelledby="section-rules">
+          <div class="card-title-row">
+            <h2 id="section-rules" class="card-title">Matched Detection Rules</h2>
+            <span id="rules-count" class="count-pill"></span>
+          </div>
+          <p id="rules-primary-reason" class="section-intro"></p>
+          <ul id="rules-list" class="rules-list"></ul>
+        </section>
+
+        <!-- Copied Text (Collapsible on screen, expanded on print) -->
+        <section class="card card-wide" aria-labelledby="section-copied">
+          <h2 id="section-copied" class="card-title">Captured Clipboard Content</h2>
+          <details id="copied-details" class="copied-details">
+            <summary class="copied-summary no-print">
+              <span>Show copied text</span>
+              <span id="copied-meta" class="copied-meta"></span>
+            </summary>
+            <div class="copied-print-label print-only">Captured clipboard text:</div>
+            <pre id="val-copied-text" class="code-specimen"></pre>
+            <p id="truncated-note" class="footnote is-hidden">
+              Note: Clipboard content exceeded the maximum capture length and was truncated before storage.
+            </p>
+          </details>
+        </section>
+
+        <!-- Basic Report Notice (shown when score < DETAIL_FULL_MIN_SCORE) -->
+        <section id="basic-notice-card" class="card card-wide notice-card is-hidden" aria-labelledby="section-basic-note">
+          <h2 id="section-basic-note" class="card-title">Technical Detail Scope</h2>
+          <p id="basic-notice-text" class="notice-text">
+            Technical details such as the IP address are shown only when the risk score is 60 or above.
+          </p>
+        </section>
+
+        <!-- Full Technical Details (shown only when score >= DETAIL_FULL_MIN_SCORE) -->
+        <section id="full-technical-card" class="card card-wide is-hidden" aria-labelledby="section-technical">
+          <h2 id="section-technical" class="card-title">Technical &amp; Network Details</h2>
+
+          <dl class="kv-list kv-list--two-col">
+            <div class="kv-row">
+              <dt>Resolved IP Addresses</dt>
+              <dd id="val-ips" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Reverse DNS</dt>
+              <dd id="val-rdns" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Domain Registered</dt>
+              <dd id="val-reg-created"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Registrar</dt>
+              <dd id="val-reg-registrar"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Capture Method</dt>
+              <dd id="val-write-method" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Event ID</dt>
+              <dd id="val-event-id" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Extension Version</dt>
+              <dd id="val-ext-version" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Analysis Mode</dt>
+              <dd id="val-analysis-mode"></dd>
+            </div>
+            <div class="kv-row kv-row--full">
+              <dt>User Agent</dt>
+              <dd id="val-user-agent" class="mono break-all"></dd>
+            </div>
+          </dl>
+
+          <p id="tech-missing-explanation" class="footnote is-hidden"></p>
+        </section>
+
+        <!-- Environment Metadata for Basic reports (non-IP metadata) -->
+        <section id="basic-env-card" class="card card-wide is-hidden" aria-labelledby="section-env">
+          <h2 id="section-env" class="card-title">Client Environment</h2>
+          <dl class="kv-list kv-list--two-col">
+            <div class="kv-row">
+              <dt>Extension Version</dt>
+              <dd id="val-basic-ext-version" class="mono"></dd>
+            </div>
+            <div class="kv-row">
+              <dt>Capture Method</dt>
+              <dd id="val-basic-write-method" class="mono"></dd>
+            </div>
+            <div class="kv-row kv-row--full">
+              <dt>User Agent</dt>
+              <dd id="val-basic-user-agent" class="mono break-all"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Recommended Next Steps (Exact 6 steps in order) -->
+        <section class="card card-wide help-card" aria-labelledby="section-help">
+          <h2 id="section-help" class="card-title">What You Should Do Next</h2>
+          <ol class="help-steps">
+            <li>Do not run the command.</li>
+            <li>Click Delete if you have not already done so.</li>
+            <li>Close the suspicious tab.</li>
+            <li>Scan your device.</li>
+            <li>Change your passwords if you ran the command.</li>
+            <li>
+              Report the page.
+              <span class="portal-inline">
+                Official reporting portal:
+                <a id="portal-link" class="portal-link" href="#" target="_blank" rel="noopener noreferrer">
+                  Open Cybercrime Portal
+                </a>
+              </span>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="report.js"></script>
+</body>
+</html>
