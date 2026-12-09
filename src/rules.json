@@ -1,0 +1,137 @@
+{
+  "version": "1.0.0",
+  "thresholds": {
+    "safe_max": 24,
+    "suspicious_min": 25,
+    "malicious_min": 60,
+    "max_score": 100
+  },
+  "rules": [
+    {
+      "id": "R-01",
+      "name": "Encoded or hidden PowerShell",
+      "weight": 40,
+      "match_mode": "any",
+      "reason": "It runs PowerShell hidden from view or with an encoded command.",
+      "patterns": [
+        "\\b(?:powershell(?:\\.exe)?|pwsh)\\b.{0,120}(?:-e(?:nc(?:odedcommand)?)?\\b|-w(?:indowstyle)?\\s+hidden\\b|-ep\\s+bypass\\b|-executionpolicy\\s+bypass\\b|-nop(?:rofile)?\\b)",
+        "\\b(?:-encodedcommand|-windowstyle\\s+hidden)\\b"
+      ]
+    },
+    {
+      "id": "R-02",
+      "name": "Abused Windows tools",
+      "weight": 30,
+      "match_mode": "any",
+      "reason": "It uses a built-in Windows system tool often abused to run hidden scripts.",
+      "patterns": [
+        "\\bmshta(?:\\.exe)?\\b\\s+\\S+",
+        "\\brundll32(?:\\.exe)?\\b\\s+\\S+",
+        "\\bregsvr32(?:\\.exe)?\\b.{0,100}(?:/i:|/s\\b|scrobj\\.dll)",
+        "\\bcertutil(?:\\.exe)?\\b.{0,80}(?:-urlcache|-decode|-f\\b)",
+        "\\bbitsadmin(?:\\.exe)?\\b.{0,80}/transfer\\b",
+        "\\bmsiexec(?:\\.exe)?\\b.{0,80}(?:https?://|/q[nb]?\\b)",
+        "\\bcmd(?:\\.exe)?\\s+/c\\s+(?:powershell|pwsh|mshta|curl|certutil|bitsadmin|rundll32|regsvr32|msiexec|start)\\b"
+      ]
+    },
+    {
+      "id": "R-03",
+      "name": "Download and execute",
+      "weight": 35,
+      "match_mode": "any",
+      "reason": "It downloads content from the internet and runs it right away.",
+      "patterns": [
+        "\\b(?:curl|wget)(?:\\.exe)?\\b.{0,160}\\|\\s*(?:ba)?sh\\b",
+        "\\b(?:curl|wget)(?:\\.exe)?\\b.{0,160}(?:&&|;)\\s*(?:chmod\\s+\\+x|bash\\b|sh\\b|\\./|start\\b|cmd\\b|powershell\\b)",
+        "\\b(?:iwr|invoke-webrequest|irm|invoke-restmethod)\\b.{0,160}\\|\\s*(?:iex|invoke-expression)\\b",
+        "\\b(?:iex|invoke-expression)\\s*\\(?.{0,80}(?:iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring)",
+        "\\bmshta(?:\\.exe)?\\s+https?://",
+        "\\bmsiexec(?:\\.exe)?\\s+/(?:i|q[nb]?)\\s+https?://",
+        "\\bcertutil(?:\\.exe)?\\b.{0,120}-urlcache.{0,120}https?://",
+        "\\bbase64\\s+(?:-d|--decode)\\b.{0,40}\\|\\s*(?:ba)?sh\\b"
+      ]
+    },
+    {
+      "id": "R-04",
+      "name": "PowerShell download or execution",
+      "weight": 25,
+      "match_mode": "any",
+      "reason": "It uses PowerShell commands to fetch or evaluate remote code.",
+      "patterns": [
+        "\\b(?:invoke-expression|iex)\\b",
+        "\\b(?:invoke-webrequest|iwr|invoke-restmethod|irm)\\b.{0,120}https?://",
+        "\\b(?:system\\.)?net\\.webclient\\b",
+        "\\.download(?:string|file)\\s*\\(",
+        "\\bstart-bitstransfer\\b",
+        "\\bstart-process\\b.{0,120}(?:-windowstyle\\s+hidden|-verb\\s+runas|powershell|cmd|mshta)"
+      ]
+    },
+    {
+      "id": "R-05",
+      "name": "Base64-like content with execution keyword",
+      "weight": 30,
+      "match_mode": "all",
+      "reason": "It pairs a long encoded payload with a command execution keyword.",
+      "patterns": [
+        "(?:frombase64string|base64\\s+(?:-d|--decode)|-e(?:nc(?:odedcommand)?)?\\s+[a-z0-9+/]{16,}|(?:^|[\\s'\"(])[a-z0-9+/]{24,}={1,2}(?:$|[\\s'\")]))",
+        "\\b(?:powershell|pwsh|iex|invoke-expression|frombase64string|cmd(?:\\.exe)?|bash|sh|eval|exec|mshta|wscript|cscript)\\b"
+      ]
+    },
+    {
+      "id": "R-06",
+      "name": "Multiple command chaining",
+      "weight": 10,
+      "match_mode": "any",
+      "reason": "It chains multiple shell commands together on one line.",
+      "patterns": [
+        "(?:&&|\\|\\||\\|\\s*(?:bash|sh|powershell|pwsh|iex|cmd)\\b)",
+        ";\\s*(?:curl|wget|powershell|pwsh|cmd|bash|sh|chmod|iex|mshta|start)\\b"
+      ]
+    },
+    {
+      "id": "R-07",
+      "name": "macOS download or execution",
+      "weight": 30,
+      "match_mode": "any",
+      "reason": "It uses macOS shell or quarantine-bypass commands to run downloaded code.",
+      "patterns": [
+        "\\b(?:curl|wget)\\b.{0,140}(?:/tmp/|~/|/var/tmp/).{0,80}(?:chmod\\s+\\+x|bash\\b|sh\\b|open\\b|xattr\\b)",
+        "\\bxattr\\s+-[cr]+\\s+com\\.apple\\.quarantine\\b",
+        "\\bosascript\\s+-e\\b",
+        "\\bpbpaste\\b.{0,60}\\|\\s*(?:ba)?sh\\b",
+        "\\bopen\\s+-a\\s+terminal\\b",
+        "\\b(?:curl|wget)\\b.{0,140}\\|\\s*(?:ba)?sh\\b"
+      ]
+    },
+    {
+      "id": "R-08",
+      "name": "Malicious domain or raw IP URL",
+      "weight": 25,
+      "match_mode": "any",
+      "reason": "It references a raw IP address or a high-risk domain pattern.",
+      "patterns": [
+        "https?://(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d+)?/",
+        "https?://[^/\\s]*(?:\\.tk|\\.top|\\.xyz|\\.pw|\\.cc|\\.su|\\.onion)(?:/|\\s|$)",
+        "https?://(?:pastebin\\.com/raw|paste\\.ee/r|hastebin\\.com/raw|rentry\\.co|trycloudflare\\.com|ngrok-free\\.app|ngrok\\.io)/",
+        "https?://[^/\\s]*clickfix[^/\\s]*"
+      ]
+    },
+    {
+      "id": "R-09",
+      "name": "Command obfuscation",
+      "weight": 15,
+      "match_mode": "any",
+      "reason": "It uses character escaping or encoding tricks to disguise the command.",
+      "patterns": [
+        "(?:[a-z]\\^){2,}[a-z]",
+        "(?:[a-z]`){2,}[a-z]",
+        "['\"][a-z]{1,6}['\"]\\s*\\+\\s*['\"][a-z]{1,6}['\"]\\s*\\+\\s*['\"][a-z]{1,6}['\"]",
+        "\\[char\\]\\s*\\d{2,3}",
+        "fromcharcode\\s*\\(",
+        "(?:\\\\x[0-9a-f]{2}){4,}",
+        "\\$\\{ifs\\}",
+        "\\becho\\s+['\"]?[a-z0-9+/=]{16,}['\"]?\\s*\\|\\s*base64\\s+(?:-d|--decode)"
+      ]
+    }
+  ]
+}
