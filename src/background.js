@@ -400,7 +400,7 @@ async function handleClipboardWrite(msg) {
   };
 
   await storeWarningEvent(event);
-  await openWarningPopup();
+  //await openWarningPopup();
 
   return { ok: true, event };
 }
