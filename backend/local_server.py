@@ -171,6 +171,17 @@ class ClipSecureHandler(BaseHTTPRequestHandler):
                 return
 
             path = urlsplit(self.path).path
+            if path in ("/", "/health"):
+                self._send_json(
+                    200,
+                    {
+                        "service": "ClipSecure Local Backend",
+                        "status": "ok",
+                        "endpoints": ["POST /v1/check", "POST /v1/report", "GET /v1/report/{event_id}"],
+                    },
+                )
+                return
+
             if path.startswith("/v1/report/"):
                 event_id = unquote(path[len("/v1/report/") :]).strip("/")
                 if not event_id or "/" in event_id:
