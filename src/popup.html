@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClipSecure</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand">
+        <img src="../assets/logo.svg" alt="" class="brand-logo" width="24" height="24">
+        <div class="brand-text">
+          <span class="brand-name">ClipSecure</span>
+          <span class="brand-sub">Clipboard Guard</span>
+        </div>
+      </div>
+      <span id="header-status-pill" class="status-pill status-pill--neutral">Checking</span>
+    </header>
+
+    <div id="offline-banner" class="offline-banner is-hidden" role="status" aria-live="polite">
+      <svg class="banner-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 4.5V8.5M8 11.2V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span>Offline mode: checked locally without server enrichment.</span>
+    </div>
+
+    <div id="error-banner" class="error-banner is-hidden" role="alert">
+      <span id="error-message">Unable to communicate with ClipSecure service worker.</span>
+      <button type="button" id="btn-retry" class="btn-inline">Retry</button>
+    </div>
+
+    <main class="popup-main">
+      <!-- Loading State -->
+      <section id="view-loading" class="view view-loading" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loading-label">Loading clipboard protection status...</p>
+      </section>
+
+      <!-- Warning State (Malicious or Suspicious) -->
+      <section id="view-warning" class="view is-hidden" aria-labelledby="warning-title">
+        <div id="warning-card" class="warning-card">
+          <div class="warning-top">
+            <span id="warning-badge" class="verdict-badge">Malicious</span>
+            <span id="warning-score" class="score-chip"></span>
+          </div>
+
+          <h1 id="warning-title" class="warning-title">Dangerous command copied</h1>
+          <p id="warning-explanation" class="warning-explanation"></p>
+
+          <dl class="meta-grid">
+            <div class="meta-row">
+              <dt>Website</dt>
+              <dd id="warning-domain" class="mono-value"></dd>
+            </div>
+            <div class="meta-row">
+              <dt>Triggered checks</dt>
+              <dd>
+                <ul id="warning-rules" class="rule-list"></ul>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="preview-block">
+            <div class="preview-header">
+              <span>Clipboard preview (first 200 chars)</span>
+            </div>
+            <pre id="warning-preview" class="preview-code"></pre>
+          </div>
+        </div>
+
+        <!-- Exact Tab order: Delete Command -> Ignore -> Report -->
+        <div class="warning-actions">
+          <button type="button" id="btn-delete" class="btn btn-danger">Delete Command</button>
+          <button type="button" id="btn-ignore" class="btn btn-secondary">Ignore</button>
+          <a id="link-report" class="action-link" href="#">Report</a>
+        </div>
+      </section>
+
+      <!-- Deleted Confirmation State -->
+      <section id="view-deleted" class="view is-hidden" aria-labelledby="deleted-title" role="status" aria-live="polite">
+        <div class="deleted-card">
+          <div class="deleted-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M8 12.4L10.7 15.1L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h1 id="deleted-title" class="deleted-title">Clipboard cleared</h1>
+          <p class="deleted-copy">
+            The flagged command was removed from your system clipboard. Do not run anything you did not intend to copy.
+          </p>
+          <div class="deleted-meta">
+            <span>Affected site:</span>
+            <strong id="deleted-domain" class="mono-value"></strong>
+          </div>
+          <div class="deleted-actions">
+            <button type="button" id="btn-deleted-done" class="btn btn-primary">View Protection Log</button>
+            <a id="link-deleted-report" class="action-link" href="#">Open Incident Report</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Idle State -->
+      <section id="view-idle" class="view is-hidden" aria-labelledby="idle-title">
+        <div class="summary-strip">
+          <div class="summary-main">
+            <h1 id="idle-title" class="idle-title">Monitoring active</h1>
+            <p class="idle-subtitle">Clipboard writes are inspected locally before anything leaves your browser.</p>
+          </div>
+          <div class="count-box" aria-label="Total blocked clipboard threats">
+            <span id="blocked-count" class="count-number">0</span>
+            <span class="count-label">Flagged</span>
+          </div>
+        </div>
+
+        <div class="history-section">
+          <div class="history-header">
+            <h2 class="history-heading">Recent Detections</h2>
+            <span class="history-limit">Last 10</span>
+          </div>
+
+          <div id="history-empty" class="history-empty is-hidden">
+            No suspicious or malicious clipboard activity has been recorded yet.
+          </div>
+
+          <ul id="history-list" class="history-list" aria-label="Recent flagged clipboard events"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
